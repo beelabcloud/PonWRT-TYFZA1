@@ -146,6 +146,18 @@ jobs:
           sh scripts/package_release.sh sources/openwrt artifacts/release
           git archive --format=tar.gz --prefix=PonWRT-TYFZA1/ HEAD \
             > artifacts/release/PonWRT-TYFZA1-source.tar.gz
+      
+      - name: Package patched OpenWrt source for local build
+        run: |
+          rm -rf sources/openwrt/bin \
+                 sources/openwrt/tmp \
+                 sources/openwrt/build_dir/target-* \
+                 sources/openwrt/build_dir/toolchain-* \
+                 sources/openwrt/build_dir/host*
+          tar --exclude='sources/openwrt/dl' \
+              -czf "artifacts/release/openwrt-patched-${RELEASE_TAG}.tar.gz" \
+              -C sources openwrt
+
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -164,6 +176,7 @@ jobs:
               --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
           gh release upload "$RELEASE_TAG" artifacts/release/sysupgrade.bin \
+                      "artifacts/release/openwrt-patched-${RELEASE_TAG}.tar.gz" \
             artifacts/release/tyfza1-telnet-install.tar.gz artifacts/release/tyfza1-apk.tar.gz artifacts/release/SHA256SUMS \
             artifacts/release/COPYING artifacts/release/PonWRT-TYFZA1-source.tar.gz \
             --repo "$GITHUB_REPOSITORY" --clobber
